@@ -1,7 +1,7 @@
 {# Macro condivise tra la pagina e i frammenti caricati a richiesta #}
 {% macro vento(v) %}{% if v %}<span class="wind"> ({{ v }})</span>{% endif %}{% endmacro %}
 {% macro nome_gara(r) %}{{ r.disciplina.replace('_', ' ') }}{% if r.ambiente == 'I' %} (indoor){% endif %}{% endmacro %}
-{% macro sesso_badge(s) %}<span class="sesso-badge sesso-{{ s }}">{{ s }}</span>{% endmacro %}
+{% macro sesso_badge(s) %}<span class="sesso-badge sesso-{{ s }} {{ 'female' if (s|length == 1 and s == 'F') or (s|length > 1 and s[1] == 'F') else 'male' }}">{{ s }}</span>{% endmacro %}
 {% macro filtro_categoria(categorie, categoria) %}
 <select class="filter-select" data-param="categoria">
     <option value="">Tutte le categorie</option>
@@ -65,7 +65,9 @@
                     <td>{{ loop.index }}</td>
                     <td class="result">{{ r.prestazione_display }}{{ vento(r.vento) }}</td>
                     <td>
-                        {% if r.url_atleta %}<a href="{{ r.url_atleta }}" class="atleta-link">{{ r.atleta }}</a>{% else %}{{ r.atleta }}{% endif %}
+                        {% if r.url_atleta %}<a href="{{ r.url_atleta }}" class="atleta-link">
+                            {{ r.atleta }}</a>{% else %}{{ r.atleta }}{% endif %}
+                        {{ sesso_badge(r.categoria) or '-' }}
                     </td>
                     <td>{{ r.anno or '-' }}</td>
                     <td class="date">{{ r.data.strftime('%d/%m/%Y') }}</td>

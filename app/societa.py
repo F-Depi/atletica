@@ -414,7 +414,7 @@ def societa_profilo(cod_societa):
 
 
 @societa_bp.route("/<cod_societa>/stagionali/<int:anno>", methods=["GET"])
-@limiter.limit("120/minute")
+@limiter.limit("60/minute")
 def societa_stagionali(cod_societa, anno):
     cod, stats = _carica(cod_societa)
     if anno not in stats["anni"]:
@@ -424,7 +424,7 @@ def societa_stagionali(cod_societa, anno):
 
 
 @societa_bp.route("/<cod_societa>/recenti", methods=["GET"])
-@limiter.limit("120/minute")
+@limiter.limit("60/minute")
 def societa_recenti(cod_societa):
     cod, stats = _carica(cod_societa)
     categoria, periodo = _filtri_validi(stats)
@@ -432,7 +432,7 @@ def societa_recenti(cod_societa):
 
 
 @societa_bp.route("/<cod_societa>/atleti", methods=["GET"])
-@limiter.limit("120/minute")
+@limiter.limit("60/minute")
 def societa_atleti(cod_societa):
     cod, stats = _carica(cod_societa)
     categoria, _ = _filtri_validi(stats)

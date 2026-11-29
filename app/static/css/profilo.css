@@ -523,7 +523,7 @@
     color: var(--primary-color);
 }
 
-/* Piccolo badge M/F accanto alla disciplina */
+/* Piccolo badge M/F/AM/SF accanto alla disciplina */
 .sesso-badge {
     display: inline-block;
     margin-left: 6px;
@@ -534,6 +534,16 @@
     vertical-align: middle;
     color: var(--text-color-secondary);
     border: 1px solid var(--border-color);
+}
+
+.sesso-badge.female {
+    background-color: #fce4ec;
+    color: #c2185b;
+}
+
+.sesso-badge.male {
+    background-color: #e3f2fd;
+    color: #1565c0;
 }
 
 .mobile-break {

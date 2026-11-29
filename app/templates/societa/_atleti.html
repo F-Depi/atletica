@@ -8,7 +8,6 @@
             <tr>
                 <th class="sortable-header" data-type="text">Atleta <span class="sort-icon"></span></th>
                 <th class="sortable-header" data-type="num">Anno <span class="sort-icon"></span></th>
-                <th>Sesso</th>
                 <th>Cat.</th>
                 <th class="sortable-header" data-type="num">Stagioni <span class="sort-icon"></span></th>
                 <th class="sortable-header" data-type="num">Risultati <span class="sort-icon"></span></th>
@@ -21,8 +20,7 @@
                     {% if a.url_atleta %}<a href="{{ a.url_atleta }}" class="atleta-link">{{ a.atleta }}</a>{% else %}{{ a.atleta }}{% endif %}
                 </td>
                 <td>{{ a.anno or '-' }}</td>
-                <td>{{ sesso_badge(a.sesso) }}</td>
-                <td>{{ a.categoria or '-' }}</td>
+                <td>{{ sesso_badge(a.categoria) or '-' }}</td>
                 <td data-value="{{ a.ultima }}">{{ a.prima }}{% if a.prima != a.ultima %} – {{ a.ultima }}{% endif %}</td>
                 <td data-value="{{ a.n_risultati }}">{{ a.n_risultati }}</td>
             </tr>
