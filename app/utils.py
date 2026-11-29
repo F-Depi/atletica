@@ -6,15 +6,12 @@ from app.app import DISCIPLINES
 error_reporting_bp = Blueprint('error_reporting', __name__)
 
 
-def should_show_wind(discipline, ambiente):
-    # Don't show wind for indoor events
-    if ambiente == 'I':
+def should_show_wind(discipline, ambiente, category):
+    # Don't show wind for indoor events, or for E/R categories when a category is given
+    if ambiente == 'I' or (category and category[0] in ['E', 'R']) or (category and category in ['U14', 'U12']):
         return False
-    
-    # Get discipline info
+
     discipline_info = DISCIPLINES[discipline]
-    
-    # Don't show wind if discipline doesn't use it
     return discipline_info.get('vento') == 'sì'
 
 

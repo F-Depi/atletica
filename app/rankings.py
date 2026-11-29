@@ -22,9 +22,7 @@ from app.utils import format_time, should_show_wind
 # Create blueprint
 rankings_bp = Blueprint('rankings', __name__)
 
-# Vento: per R ed E non viene quasi mai misurato, quindi non si filtra su di esso
 FILTRO_VENTO = """(ambiente = 'I'
-    OR COALESCE(LEFT(categoria, 1), '') IN ('R', 'E')
     OR (vento IS NOT NULL AND ROUND(vento, 1) <= 2.0))"""
 
 ## Invia tutte le discipline alla tab con tutti i filtri
@@ -49,11 +47,11 @@ def get_disciplines(category, gender):
 ## visualizzare il checkbox di conseguenza
 @rankings_bp.route('/api/discipline_info/<discipline>')
 def get_wind_info(discipline):
-    if discipline in DISCIPLINES:
-        return jsonify({
-            'vento': DISCIPLINES[discipline].get('vento', 'no')
-        })
-    return jsonify({'error': 'Disciplina non trovata'}), 404
+    if discipline not in DISCIPLINES:
+        return jsonify({'error': 'Disciplina non trovata'}), 404
+    category = request.args.get('category', '')
+    ambiente = request.args.get('ambiente', 'P')
+    return jsonify({'vento': should_show_wind(discipline, ambiente, category)})
 
 
 ## Questa è quella che gestisce le query quando si preme invio
@@ -143,7 +141,7 @@ def handle_standard_rankings(tab):
             params['provincia_societa'] = provincia_societa
 
     # Aggiungi filtro vento se necessario
-    if legal_wind_only and should_show_wind(discipline, 'P'):
+    if legal_wind_only and should_show_wind(discipline, 'P', category):
         conditions.append(FILTRO_VENTO)
 
     # Costruisci la query
@@ -231,7 +229,7 @@ def handle_standard_rankings(tab):
         results=result.to_dict('records'),
         discipline=discipline,
         discipline_info=DISCIPLINES[discipline],
-        show_wind=should_show_wind(discipline, 'P'),
+        show_wind=should_show_wind(discipline, 'P', category),
         current_page=page,
         total_pages=total_pages,
         limit=limit,
@@ -260,7 +258,7 @@ def handle_advanced_rankings():
     # Get properties of the discipline
     classification_type = DISCIPLINES[discipline]['classifica']
     sort_direction = 'ASC' if classification_type == 'tempo' else 'DESC'
-    show_wind = should_show_wind(discipline, ambiente)
+    show_wind = should_show_wind(discipline, ambiente, category)
 
     # Base conditions for both queries, params contains the parameters for the SQL query
     conditions = ["disciplina = :discipline"]
