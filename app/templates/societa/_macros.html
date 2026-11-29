@@ -1,5 +1,5 @@
 {# Macro condivise tra la pagina e i frammenti caricati a richiesta #}
-{% macro vento(v) %}{% if v %}<span class="wind"> ({{ v }})</span>{% endif %}{% endmacro %}
+{% macro vento(v) %}{% if v is not none %}<span class="wind"> ({{ v }})</span>{% endif %}{% endmacro %}
 {% macro nome_gara(r) %}{{ r.disciplina.replace('_', ' ') }}{% if r.ambiente == 'I' %} (indoor){% endif %}{% endmacro %}
 {% macro sesso_badge(s) %}<span class="sesso-badge sesso-{{ s }} {{ 'female' if (s|length == 1 and s == 'F') or (s|length > 1 and s[1] == 'F') else 'male' }}">{{ s }}</span>{% endmacro %}
 {% macro filtro_categoria(categorie, categoria) %}

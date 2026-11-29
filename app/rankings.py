@@ -22,6 +22,11 @@ from app.utils import format_time, should_show_wind
 # Create blueprint
 rankings_bp = Blueprint('rankings', __name__)
 
+# Vento: per R ed E non viene quasi mai misurato, quindi non si filtra su di esso
+FILTRO_VENTO = """(ambiente = 'I'
+    OR COALESCE(LEFT(categoria, 1), '') IN ('R', 'E')
+    OR (vento IS NOT NULL AND ROUND(vento, 1) <= 2.0))"""
+
 ## Invia tutte le discipline alla tab con tutti i filtri
 ## Per la tab "Tutti i filtri e le gare"
 @rankings_bp.route('/api/disciplines/all')
@@ -139,9 +144,7 @@ def handle_standard_rankings(tab):
 
     # Aggiungi filtro vento se necessario
     if legal_wind_only and should_show_wind(discipline, 'P'):
-        conditions.append("""(ambiente = 'I' OR
-                         (vento IS NOT NULL AND ROUND(vento, 1) <= 2.0))""")
-
+        conditions.append(FILTRO_VENTO)
 
     # Costruisci la query
     where_clause = " AND ".join(conditions)
@@ -293,8 +296,7 @@ def handle_advanced_rankings():
             params['provincia_societa'] = provincia_societa
 
     if legal_wind_only and show_wind:
-        conditions.append("""(ambiente = 'I' OR
-                         (vento IS NOT NULL AND ROUND(vento, 1) <= 2.0))""")
+        conditions.append(FILTRO_VENTO)
 
     if gender:
         conditions.append("sesso = :gender")

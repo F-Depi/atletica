@@ -70,21 +70,21 @@ def vento_display(r):
 def to_row(r):
     """Da riga del DataFrame a dizionario pronto per il template"""
     return {
-        "disciplina": r["disciplina"],
-        "ambiente": r["ambiente"],
-        "sesso": r["sesso"],
-        "prestazione_display": format_time(
-            r["prestazione"], DISCIPLINES[r["disciplina"]], r["cronometraggio"]
-        ),
-        "vento": vento_display(r),
-        "atleta": r["atleta"],
-        "url_atleta": atleta_url(r["link_atleta"]),
-        "anno": r["anno"],
-        "categoria": r["categoria"],
-        "posizione": r["posizione"],
-        "luogo": r["luogo"],
-        "data": r["data"],
-    }
+            "disciplina": r["disciplina"],
+            "ambiente": r["ambiente"],
+            "sesso": r["sesso"],
+            "prestazione_display": format_time(
+                r["prestazione"], DISCIPLINES[r["disciplina"]], r["cronometraggio"]
+                ),
+            "vento": vento_display(r),
+            "atleta": r["atleta"],
+            "url_atleta": atleta_url(r["link_atleta"]),
+            "anno": r["anno"],
+            "categoria": r["categoria"],
+            "posizione": r["posizione"],
+            "luogo": r["luogo"],
+            "data": r["data"],
+            }
 
 
 def chiave_ordine(x):
@@ -103,14 +103,14 @@ def raggruppa_record(df):
     for (disc, amb, sesso), g in df.groupby(GRUPPO, sort=False):
         righe = [to_row(r) for r in g.to_dict("records")]
         record.append(
-            {
-                "disciplina": disc,
-                "ambiente": amb,
-                "sesso": sesso,
-                "best": righe[0],
-                "top": righe,
-            }
-        )
+                {
+                    "disciplina": disc,
+                    "ambiente": amb,
+                    "sesso": sesso,
+                    "best": righe[0],
+                    "top": righe,
+                    }
+                )
     record.sort(key=chiave_ordine)
     return record
 
@@ -164,15 +164,15 @@ def leggi(sql, params):
 def info_societa(cod):
     with get_db_engine().connect() as conn:
         row = conn.execute(
-            text("""
-            SELECT società, link_società
-            FROM results
-            WHERE cod_società = :cod
-            ORDER BY data DESC NULLS LAST
-            LIMIT 1
-        """),
-            {"cod": cod},
-        ).fetchone()
+                text("""
+                     SELECT società, link_società
+                     FROM results
+                     WHERE cod_società = :cod
+                     ORDER BY data DESC NULLS LAST
+                     LIMIT 1
+                     """),
+                {"cod": cod},
+                ).fetchone()
     return tuple(row) if row else None
 
 
@@ -181,11 +181,11 @@ def statistiche(cod):
     """Statistiche di intestazione e valori dei filtri: una sola query aggregata"""
     sql = f"""
         WITH base AS (
-            SELECT link_atleta, categoria, sesso,
-                   CAST(EXTRACT(year FROM data) AS int) AS stagione
-            FROM results
-            WHERE {WHERE_BASE}
-        )
+                SELECT link_atleta, categoria, sesso,
+                CAST(EXTRACT(year FROM data) AS int) AS stagione
+                FROM results
+                WHERE {WHERE_BASE}
+                )
         SELECT COUNT(*)                    AS n_risultati,
                COUNT(DISTINCT link_atleta) AS n_atleti,
                MIN(stagione)               AS prima,
@@ -202,15 +202,15 @@ def statistiche(cod):
     if not r["n_risultati"]:
         return None
     return {
-        "n_risultati": r["n_risultati"],
-        "n_atleti": r["n_atleti"],
-        "prima": r["prima"],
-        "ultima": r["ultima"],
-        "anni": sorted(r["stagioni"], reverse=True),
-        "categorie": sorted(r["categorie"] or [], key=chiave_categoria),
-        # Sesso predefinito nei filtri: quello con più risultati
-        "sesso_default": "F" if r["n_f"] > r["n_m"] else "M",
-    }
+            "n_risultati": r["n_risultati"],
+            "n_atleti": r["n_atleti"],
+            "prima": r["prima"],
+            "ultima": r["ultima"],
+            "anni": sorted(r["stagioni"], reverse=True),
+            "categorie": sorted(r["categorie"] or [], key=chiave_categoria),
+            # Sesso predefinito nei filtri: quello con più risultati
+            "sesso_default": "F" if r["n_f"] > r["n_m"] else "M",
+            }
 
 
 @cache.memoize(TTL)
@@ -222,42 +222,46 @@ def record_sociali(cod, categoria="", anno=None):
     filtri, fparams = _filtri(categoria, da, a)
     sql = f"""
         WITH base AS (
-            SELECT {COLONNE_RISULTATO},
-                   CASE WHEN disciplina = ANY(CAST(:tempo AS text[]))
-                        THEN prestazione ELSE -prestazione END AS sort_key,
-                   CASE WHEN CAST(vento AS text) ~ '^[+-]?[0-9]+([.][0-9]+)?$'
-                        THEN CAST(CAST(vento AS text) AS numeric) END AS vento_num
-            FROM results
-            WHERE {WHERE_BASE} {filtri}
-        ),
+                SELECT {COLONNE_RISULTATO},
+                CASE WHEN disciplina = ANY(CAST(:tempo AS text[]))
+                THEN prestazione ELSE -prestazione END AS sort_key,
+                CASE WHEN CAST(vento AS text) ~ '^[+-]?[0-9]+([.][0-9]+)?$'
+                THEN CAST(CAST(vento AS text) AS numeric) END AS vento_num
+                FROM results
+                WHERE {WHERE_BASE} {filtri}
+                ),
         validi AS (
-            SELECT * FROM base
-            WHERE NOT (ambiente = 'P' AND disciplina = ANY(CAST(:vento_disc AS text[])))
-                  OR round(vento_num, 1) <= 2.0
-        ),
+                SELECT * FROM base
+                WHERE NOT (
+                    ambiente = 'P'
+                    AND disciplina = ANY(CAST(:vento_disc AS text[]))
+                    AND LEFT(categoria, 1) NOT IN ('R', 'E')
+                    )
+                OR round(vento_num, 1) <= 2.0
+                ),
         migliori AS (  -- la migliore prestazione di ogni atleta per gruppo
-            SELECT DISTINCT ON (disciplina, ambiente, sesso, link_atleta) *
-            FROM validi
-            ORDER BY disciplina, ambiente, sesso, link_atleta, sort_key, data
-        ),
+                     SELECT DISTINCT ON (disciplina, ambiente, sesso, link_atleta) *
+                     FROM validi
+                     ORDER BY disciplina, ambiente, sesso, link_atleta, sort_key, data
+                     ),
         classifica AS (
-            SELECT *, ROW_NUMBER() OVER (
-                       PARTITION BY disciplina, ambiente, sesso
-                       ORDER BY sort_key, data, link_atleta) AS rn
-            FROM migliori
-        )
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY disciplina, ambiente, sesso
+                    ORDER BY sort_key, data, link_atleta) AS rn
+                FROM migliori
+                )
         SELECT {COLONNE_RISULTATO}
         FROM classifica
         WHERE rn <= :top
         ORDER BY disciplina, ambiente, sesso, rn
     """
     params = _params(
-        cod,
-        tempo=sorted(DISC_TEMPO),
-        vento_disc=sorted(DISC_VENTO),
-        top=TOP_PER_DISCIPLINA,
-        **fparams,
-    )
+            cod,
+            tempo=sorted(DISC_TEMPO),
+            vento_disc=sorted(DISC_VENTO),
+            top=TOP_PER_DISCIPLINA,
+            **fparams,
+            )
     df = leggi(sql, params)
     return raggruppa_record(df) if not df.empty else []
 
@@ -265,7 +269,11 @@ def record_sociali(cod, categoria="", anno=None):
 @cache.memoize(TTL)
 def ultimi_risultati(cod, categoria="", periodo=""):
     """(righe, totale) dei risultati più recenti. Limite e totale calcolati dal DB."""
-    da, a = intervallo_periodo(periodo, pd.Timestamp.today().normalize()) if periodo else (None, None)
+    da, a = (
+            intervallo_periodo(periodo, pd.Timestamp.today().normalize())
+            if periodo
+            else (None, None)
+            )
     filtri, fparams = _filtri(categoria, da, a)
     sql = f"""
         SELECT {COLONNE_RISULTATO}, COUNT(*) OVER () AS n_tot
@@ -289,15 +297,15 @@ def lista_atleti(cod, categoria=""):
     fparams = {"categoria": categoria} if categoria else {}
     sql = f"""
         WITH base AS (
-            SELECT link_atleta, atleta, anno, sesso, categoria, data,
-                   CAST(EXTRACT(year FROM data) AS int) AS stagione
-            FROM results
-            WHERE {WHERE_BASE} AND link_atleta IS NOT NULL
-        ),
+                SELECT link_atleta, atleta, anno, sesso, categoria, data,
+                CAST(EXTRACT(year FROM data) AS int) AS stagione
+                FROM results
+                WHERE {WHERE_BASE} AND link_atleta IS NOT NULL
+                ),
         attivi AS (
-            SELECT DISTINCT link_atleta FROM base
-            WHERE stagione = (SELECT MAX(stagione) FROM base)
-        )
+                SELECT DISTINCT link_atleta FROM base
+                WHERE stagione = (SELECT MAX(stagione) FROM base)
+                )
         SELECT link_atleta,
                (array_agg(atleta    ORDER BY data DESC))[1] AS atleta,
                (array_agg(anno      ORDER BY data DESC))[1] AS anno,
@@ -326,20 +334,20 @@ def contesto_profilo(cod, categoria):
     nome, link_fidal = info_societa(cod)
     stats = statistiche(cod)
     return {
-        "cod_societa": cod,
-        "nome_societa": nome,
-        "link_fidal": link_fidal,
-        "provincia": cod[:2],
-        "regione": regione_da_codice(cod),
-        "n_atleti": stats["n_atleti"],
-        "n_risultati": stats["n_risultati"],
-        "prima_stagione": stats["prima"],
-        "ultima_stagione": stats["ultima"],
-        "sesso_default": stats["sesso_default"],
-        "categorie": stats["categorie"],
-        "anni": stats["anni"],
-        "record_sociali": record_sociali(cod, categoria),
-    }
+            "cod_societa": cod,
+            "nome_societa": nome,
+            "link_fidal": link_fidal,
+            "provincia": cod[:2],
+            "regione": regione_da_codice(cod),
+            "n_atleti": stats["n_atleti"],
+            "n_risultati": stats["n_risultati"],
+            "prima_stagione": stats["prima"],
+            "ultima_stagione": stats["ultima"],
+            "sesso_default": stats["sesso_default"],
+            "categorie": stats["categorie"],
+            "anni": stats["anni"],
+            "record_sociali": record_sociali(cod, categoria),
+            }
 
 
 # --- frammenti HTML (in cache già renderizzati: sono partial senza dati per-utente) ---
@@ -348,21 +356,23 @@ def contesto_profilo(cod, categoria):
 @cache.memoize(TTL)
 def html_stagionali(cod, anno, categoria):
     return render_template(
-        "societa/_stagionali.html", record=record_sociali(cod, categoria, anno)
-    )
+            "societa/_stagionali.html", record=record_sociali(cod, categoria, anno)
+            )
 
 
 @cache.memoize(TTL)
 def html_recenti(cod, categoria, periodo):
     righe, totale = ultimi_risultati(cod, categoria, periodo)
     return render_template(
-        "societa/_recenti.html", ultimi_risultati=righe, n_recenti_totali=totale
-    )
+            "societa/_recenti.html", ultimi_risultati=righe, n_recenti_totali=totale
+            )
 
 
 @cache.memoize(TTL)
 def html_atleti(cod, categoria):
-    return render_template("societa/_atleti.html", lista_atleti=lista_atleti(cod, categoria))
+    return render_template(
+            "societa/_atleti.html", lista_atleti=lista_atleti(cod, categoria)
+            )
 
 
 # --- route ---
@@ -402,15 +412,15 @@ def societa_profilo(cod_societa):
     oggi = pd.Timestamp.today().normalize()
 
     return render_template(
-        "societa/profilo.html",
-        **contesto_profilo(cod, categoria),
-        # filtri
-        categoria=categoria,
-        periodo=periodo,
-        anno_corrente=oggi.year,
-        anni_periodo=[a for a in stats["anni"] if a != oggi.year],
-        n_ultimi=N_ULTIMI_RISULTATI,
-    )
+            "societa/profilo.html",
+            **contesto_profilo(cod, categoria),
+            # filtri
+            categoria=categoria,
+            periodo=periodo,
+            anno_corrente=oggi.year,
+            anni_periodo=[a for a in stats["anni"] if a != oggi.year],
+            n_ultimi=N_ULTIMI_RISULTATI,
+            )
 
 
 @societa_bp.route("/<cod_societa>/stagionali/<int:anno>", methods=["GET"])
