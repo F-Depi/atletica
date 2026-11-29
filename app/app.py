@@ -73,7 +73,9 @@ def ratelimit_handler(e):
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 with get_db_engine().connect() as conn:
     rows = conn.execute(text(
-        "SELECT disciplina, codice, tipo, classifica, vento FROM discipline"
+        """SELECT disciplina, codice, tipo, classifica, vento, ordine 
+           FROM discipline 
+           ORDER BY ordine"""
     )).mappings().all()
 
 DISCIPLINES = {
@@ -82,6 +84,7 @@ DISCIPLINES = {
         "tipo": r["tipo"],
         "classifica": r["classifica"],
         "vento": "sì" if r["vento"] else "no",
+        "ordine": r["ordine"],
     }
     for r in rows
 }

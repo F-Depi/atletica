@@ -19,7 +19,7 @@ N_ULTIMI_RISULTATI = 300  # quanti risultati mostrare in "Ultimi risultati"
 N_MAX_PERIODO = 5000  # tetto risultati quando è attivo un filtro temporale
 
 # Ordine "naturale" delle discipline = ordine in dizionario_gare.json
-DISC_ORDER = {d: i for i, d in enumerate(DISCIPLINES)}
+DISC_ORDER = {d: i["ordine"] for d, i in DISCIPLINES.items()}
 DISC_TEMPO = {d for d, i in DISCIPLINES.items() if i["classifica"] == "tempo"}
 DISC_VENTO = {d for d, i in DISCIPLINES.items() if i.get("vento") == "sì"}
 
@@ -88,7 +88,7 @@ def to_row(r):
 
 
 def chiave_ordine(x):
-    return (x["sesso"] != "M", DISC_ORDER.get(x["disciplina"], 999), x["ambiente"])
+    return (DISC_ORDER.get(x["disciplina"], 999), x["ambiente"])
 
 
 def chiave_categoria(c):
